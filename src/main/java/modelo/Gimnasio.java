@@ -48,6 +48,15 @@ public class Gimnasio {
         return contador;
     }
 
+    private Socio buscarSocioEnLista(ArrayList<Socio> lista, String documento) {
+        for (Socio s : lista) {
+            if (s.getDocumento().equalsIgnoreCase(documento)) {
+                return s;
+            }
+        }
+        return null;
+    }
+
     // RF1. Clases grupales - boton "Registrar clase"
     public String registrarClase(String codigo, String nombre, int cupo) {
 
@@ -163,6 +172,57 @@ public class Gimnasio {
 
     // RF3. Cancelar inscripcion - boton "Cancelar inscripcion"
     public String cancelar(String documento, String codigoClase) {
-        return "cancelar: sin implementar";
+        Socio socioActual = buscarPorDocumento(documento);
+        Clase claseActual = buscarPorCodigo(codigoClase);
+
+        if (claseActual == null) {
+            return "ERROR: la clase no existe";
+        }
+        if (socioActual == null) {
+            return "ERROR: el socio no existe";
+        }
+
+        Socio enInscritos = buscarSocioEnLista(claseActual.getInscritos(), documento);
+        Socio enEspera = buscarSocioEnLista(claseActual.getListaDeEspera(), documento);
+
+        if (enInscritos == null && enEspera == null) {
+            return "ERROR: el socio no esta inscrito ni en espera en esta clase";
+        }
+
+        //si el socio esta en espera:
+        if (enEspera != null) {
+            claseActual.getListaDeEspera().remove(enEspera); //sale de la lista de espera
+            return "Socio " + socioActual.getNombre() + " eliminado de la lista de espera";
+        }
+        
+        claseActual.getInscritos().remove(enInscritos);
+        String saltados = "";
+        Socio promovido = null;
+
+        for (int i = 0; i < claseActual.getListaDeEspera().size(); i++) {
+            Socio candidato = claseActual.getListaDeEspera().get(i);
+
+            if (candidato.getPlan().equalsIgnoreCase("BASICO")
+                    && contarClasesInscritas(candidato.getDocumento()) >= 2) {
+                saltados += candidato.getNombre() + ", ";
+            } else {
+                promovido = candidato;
+                claseActual.getListaDeEspera().remove(i);
+                claseActual.getInscritos().add(promovido);
+                break;
+            }
+        }
+
+        String respuesta = "Inscripcion de " + socioActual.getNombre() + " cancelada.";
+        if (!saltados.isEmpty()) {
+            respuesta += " Se salto en espera a: " + saltados;
+        }
+        if (promovido != null) {
+            respuesta += " Paso a inscrito: " + promovido.getNombre();
+        } else {
+            respuesta += " Nadie de la lista de espera pudo ocupar el cupo.";
+        }
+
+        return respuesta;
     }
 }
