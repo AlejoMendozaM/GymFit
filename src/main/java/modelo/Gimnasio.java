@@ -27,6 +27,27 @@ public class Gimnasio {
         return null;
     }
 
+    private Socio buscarPorDocumento(String documento) {
+        for (Socio s : socio) {
+            if (s.getDocumento().equalsIgnoreCase(documento)) {
+                return s;
+            }
+        }
+        return null;
+    }
+
+    private int contarClasesInscritas(String documento) {
+        int contador = 0;
+        for (Clase c : clase) {
+            for (Socio s : c.getInscritos()) {
+                if (s.getDocumento().equalsIgnoreCase(documento)) {
+                    contador++;
+                }
+            }
+        }
+        return contador;
+    }
+
     // RF1. Clases grupales - boton "Registrar clase"
     public String registrarClase(String codigo, String nombre, int cupo) {
 
@@ -64,20 +85,20 @@ public class Gimnasio {
 
             verClases += "---INSCRITOS---";
             if (claseActual.getInscritos().isEmpty()) {
-              verClases += "No hay ningun inscrito";
-            }else{
-                for(Socio s: claseActual.getInscritos()){
-                    verClases += s.getNombre()+ ", ";
+                verClases += "No hay ningun inscrito";
+            } else {
+                for (Socio s : claseActual.getInscritos()) {
+                    verClases += s.getNombre() + ", ";
                 }
             }
             // segundo resultado con lista de espera
             verClases += "\n";
             verClases += "---LISTA DE ESPERA---";
-            if(claseActual.getListaDeEspera().isEmpty()){
+            if (claseActual.getListaDeEspera().isEmpty()) {
                 verClases += "No hay nadie en la lista de espera;";
-            }else{
-                for(Socio d: claseActual.getListaDeEspera()){
-                    verClases += d.getNombre()+ ", ";
+            } else {
+                for (Socio d : claseActual.getListaDeEspera()) {
+                    verClases += d.getNombre() + ", ";
                 }
             }
             verClases += "\n";
@@ -88,7 +109,56 @@ public class Gimnasio {
 
     // RF2. Inscribir socio - boton "Inscribir"
     public String inscribir(String documento, String nombre, String plan, String codigoClase) {
-        return "inscribir: sin implementar";
+
+        Clase claseActual = buscarPorCodigo(codigoClase);
+        if (claseActual == null) {
+            return "ERROR: La clase no existe";
+        }
+
+        if (documento.isEmpty()) {
+            return "ERROR: El documento no debe de estar vacio";
+        }
+        if (nombre.isEmpty()) {
+            return "ERROR: El nombre no debe estar vacio";
+        }
+
+        Socio socioActual = buscarPorDocumento(documento);
+        if (socioActual != null) { // si encuentra el socio
+            if (!socioActual.getNombre().equalsIgnoreCase(nombre)) {
+                return "ERROR: El nombre no coincide con el documento registrado";
+            }
+        } else { // si no lo encuentra, creelo y añadalo
+            socioActual = new Socio(documento, nombre, plan);
+            socio.add(socioActual);
+        }
+
+        for (Socio s : claseActual.getInscritos()) {
+            if (s.getDocumento().equalsIgnoreCase(documento)) {
+                return "ERROR: El socio ya esta en los inscritos";
+            }
+        }
+
+        for (Socio a : claseActual.getListaDeEspera()) {
+            if (a.getDocumento().equalsIgnoreCase(documento)) {
+                return "ERROR: El socio ya esta en la lista de espera";
+            }
+        }
+
+        if (socioActual.getPlan().equalsIgnoreCase("BASICO")) {
+            int clasesInscritas = contarClasesInscritas(documento);
+            if (clasesInscritas >= 2) {
+                return "ERROR: Un socio con plan BASICO solo puede estar en maximo 2 clases";
+            }
+        }
+
+        if (claseActual.getInscritos().size() < claseActual.getCupo()) {
+            claseActual.getInscritos().add(socioActual);
+            return "Socio " + socioActual.getNombre() + " inscrito exitosamente en " + claseActual.getNombre();
+        } else {
+            claseActual.getListaDeEspera().add(socioActual);
+            int posicion = claseActual.getListaDeEspera().size();
+            return "Clase llena. Socio " + socioActual.getNombre() + " agregado a lista de espera en posicion " + posicion;
+        }
     }
 
     // RF3. Cancelar inscripcion - boton "Cancelar inscripcion"
